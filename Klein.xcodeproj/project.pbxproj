@@ -1,0 +1,33 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+ AF0000000000000000000001 = {isa = PBXProject; buildConfigurationList = AF0000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = es; knownRegions = (es, Base, en,); mainGroup = AF0000000000000000000003; productRefGroup = AF0000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (AF0000000000000000000005,); };
+ AF0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (AF0000000000000000000006,AF0000000000000000000007,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ AF0000000000000000000003 = {isa = PBXGroup; children = (AF0000000000000000000022,AF0000000000000000000023,AF0000000000000000000008,AF0000000000000000000009,AF0000000000000000000010,AF0000000000000000000011,AF0000000000000000000004,); sourceTree = "<group>"; };
+ AF0000000000000000000004 = {isa = PBXGroup; children = (AF0000000000000000000012,); name = Products; sourceTree = "<group>"; };
+ AF0000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = AF0000000000000000000013; buildPhases = (AF0000000000000000000014,AF0000000000000000000015,AF0000000000000000000016,); buildRules = (); dependencies = (); name = Klein; productName = Klein; productReference = AF0000000000000000000012; productType = "com.apple.product-type.application"; };
+ AF0000000000000000000022 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Customize.swift; sourceTree = "<group>"; };
+ AF0000000000000000000023 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Composer.swift; sourceTree = "<group>"; };
+ AF0000000000000000000024 = {isa = PBXBuildFile; fileRef = AF0000000000000000000022; };
+ AF0000000000000000000025 = {isa = PBXBuildFile; fileRef = AF0000000000000000000023; };
+ AF0000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Klein.swift; sourceTree = "<group>"; };
+ AF0000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Home.swift; sourceTree = "<group>"; };
+ AF0000000000000000000010 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+ AF0000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+ AF0000000000000000000012 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Klein.app; sourceTree = BUILT_PRODUCTS_DIR; };
+ AF0000000000000000000013 = {isa = XCConfigurationList; buildConfigurations = (AF0000000000000000000017,AF0000000000000000000018,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ AF0000000000000000000014 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AF0000000000000000000024,AF0000000000000000000025,AF0000000000000000000019,AF0000000000000000000020,); runOnlyForDeploymentPostprocessing = 0; };
+ AF0000000000000000000015 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ AF0000000000000000000016 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (AF0000000000000000000021,); runOnlyForDeploymentPostprocessing = 0; };
+ AF0000000000000000000019 = {isa = PBXBuildFile; fileRef = AF0000000000000000000008; };
+ AF0000000000000000000020 = {isa = PBXBuildFile; fileRef = AF0000000000000000000009; };
+ AF0000000000000000000021 = {isa = PBXBuildFile; fileRef = AF0000000000000000000010; };
+ AF0000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 26.0; CLANG_ENABLE_MODULES = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; }; name = Debug; };
+ AF0000000000000000000017 = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Info.plist; CODE_SIGN_STYLE = Automatic; PRODUCT_BUNDLE_IDENTIFIER = ar.com.kleindomotica.casa; PRODUCT_NAME = Klein; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; }; name = Debug; };
+ AF0000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 26.0; CLANG_ENABLE_MODULES = YES; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
+ AF0000000000000000000018 = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Info.plist; CODE_SIGN_STYLE = Automatic; PRODUCT_BUNDLE_IDENTIFIER = ar.com.kleindomotica.casa; PRODUCT_NAME = Klein; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; }; name = Release; };
+ }; rootObject = AF0000000000000000000001;
+}
