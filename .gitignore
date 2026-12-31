@@ -1,0 +1,10 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+build/
+*.xcuserstate
+*.p12
+*.mobileprovision
+.env*
+*.xcconfig
+Klein-Casa*.json
