@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Panel: String, Identifiable {
-    case settings, order, rooms, devices, scene, automation
+    case selection, settings, order, rooms, devices, scene, automation
     var id: String { rawValue }
 }
 struct TileStyle: Codable, Equatable {
@@ -12,6 +12,8 @@ struct TileStyle: Codable, Equatable {
     var hidden = false
 }
 struct Layout: Codable, Equatable {
+    var selectionComplete: Bool?
+    var autoBasics: Bool?
     var order = [String]()
     var roomOrder = [String]()
     var favorites = Set<String>()
@@ -25,6 +27,7 @@ struct MoreMenu: View {
     var body: some View {
         Menu {
             Group {
+                Button("Elegir qué mostrar",systemImage:"checklist") { home.panel = .selection }.disabled(!home.registryReady && !home.demo)
                 Button("Agregar ambiente",systemImage:"plus.rectangle.on.rectangle") { home.panel = .rooms }
                 Button("Agregar escena",systemImage:"sparkles") { home.panel = .scene }
                 Button("Agregar automatización",systemImage:"clock.badge.plus") { home.panel = .automation }
@@ -166,7 +169,7 @@ struct TileEditor: View {
 struct Routines: View {
     @EnvironmentObject var home: Home
     var body: some View {
-        let list = home.items.filter { $0.domain == "automation" && !$0.style.hidden }
+        let list = home.items.filter { $0.domain == "automation" && !$0.style.hidden && (home.demo || home.layout.selectionComplete == true) }
         ScrollView {
             VStack(alignment:.leading,spacing:18) {
                 HStack {
@@ -197,7 +200,7 @@ struct OrderEditor: View {
     @State private var room = ""
     var body: some View {
         let names = home.roomNames
-        let devices = home.items.filter { home.area($0) == room }
+        let devices = home.items.filter { !$0.style.hidden && home.area($0) == room }
         NavigationStack {
             List {
                 Section("Ambientes") {
@@ -273,6 +276,135 @@ struct BackupControls: View {
         .confirmationDialog("¿Reemplazar el diseño de esta casa?",isPresented:Binding(get:{ restored != nil },set:{ if !$0 { restored = nil } }),titleVisibility:.visible) {
             Button("Reemplazar",role:.destructive) {
                 if let restored { home.layout = restored; home.remember(); home.persist() }
+            }
+        }
+    }
+}
+
+struct AccessorySelection: View {
+    @EnvironmentObject var home: Home
+    @Environment(\.dismiss) private var dismiss
+    @State private var selected = Set<String>()
+    @State private var initial = Set<String>()
+    @State private var search = ""
+    @State private var showAll = false
+    @State private var autoBasics = true
+    @State private var started = false
+    @State private var scope = ""
+
+    private func label(_ e: Entity) -> String {
+        if home.technical.contains(e.id) { return "Configuración o diagnóstico" }
+        if !e.available { return "Sin conexión" }
+        return ["light":"Luz","switch":"Interruptor","cover":"Cortina","fan":"Ventilador",
+                "climate":"Clima","sensor":"Sensor","scene":"Escena","automation":"Automatización"][e.domain] ?? e.domain
+    }
+    private func save() {
+        guard scope == home.scope else { dismiss(); return }
+        var next = home.layout
+        for item in home.items {
+            let include = initial.contains(item.id) ? selected.contains(item.id) : (autoBasics && home.basic(item))
+            next.styles[item.id,default:TileStyle()].hidden = !include
+        }
+        next.selectionComplete = true
+        next.autoBasics = autoBasics
+        home.layout = next
+        home.persist()
+        dismiss()
+    }
+    var body: some View {
+        let items = home.items
+        let visible = items.filter { item in
+            if !search.isEmpty {
+                return [item.name,item.id,home.area(item),label(item)].contains { $0.localizedCaseInsensitiveContains(search) }
+            }
+            return showAll || home.basic(item) || selected.contains(item.id)
+        }
+        let grouped = Dictionary(grouping:visible) { home.area($0) }
+        let names = home.roomNames + ["Sin ambiente"]
+        NavigationStack {
+            List {
+                Section {
+                    Picker("Mostrar",selection:$showAll) {
+                        Text("Básicos y elegidos").tag(false)
+                        Text("Todos").tag(true)
+                    }.pickerStyle(.segmented)
+                    HStack {
+                        Button("Solo básicos") {
+                            selected = Set(items.filter { home.basic($0) }.map(\.id))
+                            showAll = false
+                        }
+                        Spacer()
+                        Button("Todos") { selected = Set(items.map(\.id)) }
+                        Spacer()
+                        Button("Ninguno") { selected.removeAll() }
+                    }.buttonStyle(.borderless)
+                    Toggle("Agregar nuevos básicos automáticamente",isOn:$autoBasics)
+                } header: {
+                    Text("\(selected.count) de \(items.count) seleccionados")
+                } footer: {
+                    Text("Elegí qué aparece en Klein. El buscador incluye todos los equipos. Los cambios no modifican Home Assistant.")
+                }
+                ForEach(names,id:\.self) { room in
+                    if let group = grouped[room] {
+                        groupSection(room,group)
+                    }
+                }
+                if visible.isEmpty { Text("Probá con Todos o buscá por nombre.").foregroundStyle(.secondary) }
+            }
+            .navigationTitle("Elegir dispositivos")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text:$search,prompt:"Nombre, ambiente o tipo")
+            .toolbar {
+                ToolbarItem(placement:.cancellationAction) {
+                    if home.layout.selectionComplete == true || home.demo { Button("Cancelar") { dismiss() } }
+                    else { Button("Ajustes") { home.panel = .settings } }
+                }
+                ToolbarItem(placement:.confirmationAction) {
+                    Button("Guardar (\(selected.count))") { save() }.disabled(!started || scope != home.scope)
+                }
+            }
+        }
+        .interactiveDismissDisabled(home.layout.selectionComplete != true && !home.demo)
+        .onAppear {
+            guard !started else { return }
+            scope = home.scope
+            autoBasics = home.layout.autoBasics ?? true
+            initial = Set(items.map(\.id))
+            let first = home.layout.selectionComplete != true && !home.demo
+            selected = Set(items.filter { e in
+                !e.style.hidden && (!first || home.basic(e) || home.layout.favorites.contains(e.id))
+            }.map(\.id))
+            started = true
+        }
+    }
+    private func groupSection(_ room: String,_ items: [Entity]) -> some View {
+        let ids = Set(items.map(\.id))
+        let full = ids.isSubset(of:selected)
+        return Section {
+            ForEach(items) { item in
+                Button {
+                    if !selected.insert(item.id).inserted { selected.remove(item.id) }
+                } label: {
+                    HStack {
+                        Image(systemName:item.icon).frame(width:28)
+                        VStack(alignment:.leading) {
+                            Text(item.name).foregroundStyle(.primary)
+                            Text(label(item)).font(.caption).foregroundStyle(.secondary)
+                            if showAll || !search.isEmpty { Text(item.id).font(.caption2).foregroundStyle(.secondary) }
+                        }
+                        Spacer()
+                        Image(systemName:selected.contains(item.id) ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(selected.contains(item.id) ? Color.mint : Color.secondary)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        } header: {
+            HStack {
+                Text(room)
+                Spacer()
+                Button(full ? "Quitar visibles" : "Marcar visibles") {
+                    if full { selected.subtract(ids) } else { selected.formUnion(ids) }
+                }.textCase(nil)
             }
         }
     }

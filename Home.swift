@@ -86,6 +86,12 @@ struct Issue: LocalizedError {
     @Published var page = 0
     @Published var panel: Panel?
     @Published var layout = Layout()
+    @Published var registryReady = false
+    @Published private(set) var technical = Set<String>()
+    func basic(_ e: Entity) -> Bool {
+        guard !technical.contains(e.id), e.available else { return false }
+        return ["light","switch","cover","climate","fan","scene","automation"].contains(e.domain)
+    }
     @Published var importedRooms = Set<String>()
     var scope: String { demo ? "demo" : address }
     func loadLayout() {
@@ -116,6 +122,9 @@ struct Issue: LocalizedError {
         let known = Set(next.order)
         for item in entities.values.filter({ !known.contains($0.id) }).sorted(by:{ $0.name < $1.name }) {
             next.order.append(item.id)
+            if next.selectionComplete == true && !demo {
+                next.styles[item.id,default:TileStyle()].hidden = next.autoBasics == false || !basic(item)
+            }
         }
         for (id,room) in rooms where next.styles[id]?.room == nil {
             next.styles[id,default:TileStyle()].room = room
@@ -168,6 +177,7 @@ struct Issue: LocalizedError {
     func clear() {
         stop()
         demo = false
+        registryReady = false; technical = []
         importedRooms = []; layout = Layout()
         entities = [:]; rooms = [:]; areas = [:]; devices = [:]; registry = []
         house = "Mi casa"; notice = ""
@@ -236,7 +246,7 @@ struct Issue: LocalizedError {
                             self.loadLayout()
                             self.connecting = false
                             self.online = true
-                            self.remember()
+                            if self.registryReady { self.remember() }
                             self.notice = ""
                         }
                     }
@@ -295,7 +305,7 @@ struct Issue: LocalizedError {
             if n == 1, let data = event["data"] as? Object, let key = data["entity_id"] as? String {
                 let isNew = entities[key] == nil
                 entities[key] = (data["new_state"] as? Object).flatMap(parse)
-                if isNew { remember() }
+                if isNew && registryReady { remember() }
             } else if let ws = socket {
                 registryTimer?.cancel()
                 registryTimer = Task {
@@ -327,7 +337,13 @@ struct Issue: LocalizedError {
             case "device":
                 devices.removeAll()
                 for row in rows { if let id = row["id"] as? String { devices[id] = row["area_id"] as? String } }
-            default: registry = rows
+            default:
+                registry = rows
+                technical = Set(rows.compactMap { row -> String? in
+                    guard row["entity_category"] is String || row["hidden_by"] is String ||
+                          row["disabled_by"] is String else { return nil }
+                    return row["entity_id"] as? String
+                })
             }
             var result = [String:String]()
             for row in registry {
@@ -338,7 +354,10 @@ struct Issue: LocalizedError {
             }
             importedRooms = Set(areas.values)
             rooms = result
-            if roomRequests.isEmpty { remember() }
+            if roomRequests.isEmpty {
+                remember()
+                registryReady = true
+            }
         }
     }
     func call(_ item: Entity, _ service: String, _ args: Object = [:]) {
